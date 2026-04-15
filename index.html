@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>九宫格知识生成器</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1a1814;--ink2:#5a5650;--ink3:#9a9690;
+  --paper:#faf8f4;--paper2:#f0ede6;--paper3:#e4e0d8;
+  --accent:#c8622a;--teal:#2a7a64;--purple:#6a4aaa;
+  --border:rgba(26,24,20,0.1);--border2:rgba(26,24,20,0.18);
+  --serif:'DM Serif Display',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;--r:8px;
+}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);min-height:100vh}
+.wrap{max-width:740px;margin:0 auto;padding:32px 16px 60px}
+.logo{font-family:var(--serif);font-size:28px;letter-spacing:-0.5px;line-height:1}
+.logo em{font-style:italic;color:var(--accent)}
+.tagline{font-size:12px;color:var(--ink3);margin-top:6px;letter-spacing:0.04em;text-transform:uppercase}
+.header{margin-bottom:28px}
+.input-row{display:flex;gap:8px;margin-bottom:10px}
+.tf{flex:1;border:1px solid var(--border2);border-radius:var(--r);background:white;color:var(--ink);font-family:var(--sans);font-size:15px;padding:11px 14px;outline:none;transition:border-color .15s}
+.tf:focus{border-color:var(--accent)}
+.tf::placeholder{color:var(--ink3)}
+.btn{background:var(--ink);color:var(--paper);border:none;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:500;padding:0 20px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover{background:var(--accent)}
+.btn:active{transform:scale(0.97)}
+.btn:disabled{background:var(--paper3);color:var(--ink3);cursor:default;transform:none}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px}
+.ex{font-size:11px;padding:4px 10px;border-radius:99px;border:1px solid var(--border2);background:transparent;color:var(--ink2);cursor:pointer;font-family:var(--sans);transition:all .12s}
+.ex:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.status{font-size:12px;color:var(--ink3);margin-bottom:14px;min-height:18px}
+.status.err{color:#c0392b}
+.errbox{font-size:11px;background:#fff0ee;border:1px solid #f5c4b3;border-radius:var(--r);padding:10px 14px;color:#7a2e1a;margin-bottom:14px;white-space:pre-wrap;display:none;word-break:break-all}
+.axis-top{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:5px;margin-bottom:5px}
+.ax{font-size:11px;font-weight:500;color:var(--ink3);text-align:center;text-transform:uppercase;letter-spacing:.05em;padding:4px 0;display:flex;align-items:center;justify-content:center;gap:4px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dp{background:var(--teal)}.dn{background:var(--purple)}.df{background:var(--accent)}
+.gbody{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:5px}
+.rl{font-size:10px;font-weight:500;color:var(--ink3);text-align:center;text-transform:uppercase;letter-spacing:.06em;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center}
+.cell{border:1px solid var(--border);border-radius:var(--r);padding:12px;background:white;cursor:pointer;transition:all .15s;min-height:86px}
+.cell:hover{border-color:var(--border2);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.cell.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(200,98,42,.12)}
+.cell.lc{background:var(--paper2)}
+.cn{font-size:10px;color:var(--ink3);margin-bottom:5px;font-weight:500}
+.ct{font-size:12.5px;font-weight:500;color:var(--ink);line-height:1.4;margin-bottom:3px}
+.cs{font-size:11px;color:var(--ink2);line-height:1.45}
+.star{color:var(--accent)}
+.skel{background:linear-gradient(90deg,var(--paper2) 25%,var(--paper3) 50%,var(--paper2) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:3px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.st{height:12px;width:80%;margin-bottom:6px}
+.ss{height:10px;width:60%;margin-bottom:4px}
+.ss2{height:10px;width:45%}
+.dp-panel{margin-top:14px;border:1px solid var(--border);border-radius:var(--r);background:white;overflow:hidden;animation:fs .2s ease}
+@keyframes fs{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.dph{padding:14px 18px 10px;border-bottom:1px solid var(--border)}
+.dpc{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.dpt{font-family:var(--serif);font-size:20px;color:var(--ink);line-height:1.3}
+.dpb{padding:14px 18px;font-size:13px;color:var(--ink2);line-height:1.7;white-space:pre-wrap}
+.dptags{padding:0 18px 10px;display:flex;gap:5px;flex-wrap:wrap}
+.dptag{font-size:10px;padding:2px 8px;border-radius:99px;background:var(--paper2);color:var(--ink2);border:1px solid var(--border)}
+.empty-cell{display:flex;align-items:center;justify-content:center}
+.em{text-align:center;opacity:.35;font-size:11px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="logo">九宫格<em>知识生成器</em></div>
+    <div class="tagline">输入任意知识点 · 自动生成横轴×纵轴认知地图</div>
+  </div>
+  <div class="input-row">
+    <input class="tf" id="topic" placeholder="输入任意概念，如「量化投资」「Transformer」「播客运营」..."/>
+    <button class="btn" id="genBtn" onclick="generate()">生成 →</button>
+  </div>
+  <div class="examples">
+    <span style="font-size:11px;color:var(--ink3);padding:4px 2px">试试：</span>
+    <button class="ex" onclick="setTopic('Transformer 架构')">Transformer 架构</button>
+    <button class="ex" onclick="setTopic('播客运营')">播客运营</button>
+    <button class="ex" onclick="setTopic('量化投资')">量化投资</button>
+    <button class="ex" onclick="setTopic('独立游戏开发')">独立游戏开发</button>
+    <button class="ex" onclick="setTopic('个人品牌')">个人品牌</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="errbox" id="errbox"></div>
+  <div class="axis-top">
+    <div></div>
+    <div class="ax"><span class="dot dp"></span>过去</div>
+    <div class="ax"><span class="dot dn"></span>现在</div>
+    <div class="ax"><span class="dot df"></span>未来</div>
+  </div>
+  <div class="gbody">
+    <div class="rl">原理层</div>
+    <div class="cell empty-cell" id="c00" onclick="sel(0,0)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c01" onclick="sel(0,1)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c02" onclick="sel(0,2)"><div class="em">等待生成</div></div>
+    <div class="rl">产品层</div>
+    <div class="cell empty-cell" id="c10" onclick="sel(1,0)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c11" onclick="sel(1,1)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c12" onclick="sel(1,2)"><div class="em">等待生成</div></div>
+    <div class="rl">商业层</div>
+    <div class="cell empty-cell" id="c20" onclick="sel(2,0)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c21" onclick="sel(2,1)"><div class="em">等待生成</div></div>
+    <div class="cell empty-cell" id="c22" onclick="sel(2,2)"><div class="em">等待生成</div></div>
+  </div>
+  <div id="dpanel"></div>
+</div>
+
+<script>
+const RL=['原理层','产品层','商业层'];
+const CL=['过去','现在','未来'];
+const RK=['principle','product','business'];
+const CK=['past','present','future'];
+let gdata=null;
+
+function setTopic(t){document.getElementById('topic').value=t}
+document.getElementById('topic').addEventListener('keydown',e=>{if(e.key==='Enter')generate()});
+
+function showErr(msg){const el=document.getElementById('errbox');el.textContent=msg;el.style.display='block';}
+function hideErr(){document.getElementById('errbox').style.display='none';}
+
+function skels(){
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const el=document.getElementById('c'+r+c);
+    el.classList.remove('empty-cell','active');el.classList.add('lc');
+    el.innerHTML=`<div><div class="cn">${RL[r]} × ${CL[c]}</div><div class="skel st"></div><div class="skel ss"></div><div class="skel ss2"></div></div>`;
+  }
+}
+
+function renderCell(r,c,d){
+  const el=document.getElementById('c'+r+c);
+  el.classList.remove('lc','empty-cell');
+  el.innerHTML=`<div class="cn">${RL[r]} × ${CL[c]}</div><div class="ct">${d.title}${d.isKey?' <span class="star">★</span>':''}</div><div class="cs">${d.subtitle}</div>`;
+}
+
+function sel(r,c){
+  if(!gdata)return;
+  document.querySelectorAll('.cell').forEach(el=>el.classList.remove('active'));
+  document.getElementById('c'+r+c).classList.add('active');
+  const d=gdata[RK[r]][CK[c]];
+  const tags=(d.tags||[]).map(t=>`<span class="dptag">${t}</span>`).join('');
+  document.getElementById('dpanel').innerHTML=`
+    <div class="dp-panel">
+      <div class="dph"><div class="dpc">${RL[r]} × ${CL[c]}</div><div class="dpt">${d.title}</div></div>
+      <div class="dpb">${d.detail}</div>
+      ${tags?'<div class="dptags">'+tags+'</div>':''}
+    </div>`;
+}
+
+async function generate(){
+  const topic=document.getElementById('topic').value.trim();
+  if(!topic){document.getElementById('topic').focus();return;}
+  const btn=document.getElementById('genBtn');
+  btn.disabled=true;btn.textContent='生成中...';
+  document.getElementById('status').textContent='正在分析「'+topic+'」...';
+  document.getElementById('status').className='status';
+  document.getElementById('dpanel').innerHTML='';
+  hideErr();gdata=null;skels();
+
+  const prompt=`分析知识点「${topic}」，用九宫格框架输出。横轴：过去/现在/未来。纵轴：原理层/产品层/商业层。
+
+只输出JSON，不要任何其他文字：
+{"principle":{"past":{"title":"简短标题","subtitle":"一句话","detail":"详细说明2-4句","tags":["tag1","tag2"],"isKey":false},"present":{"title":"","subtitle":"","detail":"","tags":[],"isKey":true},"future":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false}},"product":{"past":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false},"present":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false},"future":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false}},"business":{"past":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false},"present":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false},"future":{"title":"","subtitle":"","detail":"","tags":[],"isKey":false}}}`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'anthropic-version':'2023-06-01'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:2000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    if(!res.ok){
+      const errText=await res.text();
+      showErr('API错误 HTTP '+res.status+':\n'+errText);
+      throw new Error('HTTP '+res.status);
+    }
+
+    const data=await res.json();
+
+    if(data.error){
+      showErr('API返回错误:\n'+JSON.stringify(data.error));
+      throw new Error(data.error.message);
+    }
+
+    let text=(data.content||[]).map(b=>b.text||'').join('');
+    const jsonMatch=text.match(/\{[\s\S]*\}/);
+    if(!jsonMatch){
+      showErr('无法提取JSON，原始返回:\n'+text.substring(0,500));
+      throw new Error('No JSON');
+    }
+
+    gdata=JSON.parse(jsonMatch[0]);
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++)renderCell(r,c,gdata[RK[r]][CK[c]]);
+    document.getElementById('status').textContent='✓ 生成完成，点击格子查看详解';
+    btn.disabled=false;btn.textContent='重新生成';
+    outer:for(let r=0;r<3;r++)for(let c=0;c<3;c++){if(gdata[RK[r]][CK[c]].isKey){sel(r,c);break outer;}}
+
+  }catch(e){
+    document.getElementById('status').textContent='生成失败';
+    document.getElementById('status').className='status err';
+    if(document.getElementById('errbox').style.display==='none'){
+      showErr('错误: '+e.message);
+    }
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+      const el=document.getElementById('c'+r+c);
+      el.classList.remove('lc');el.classList.add('empty-cell');
+      el.innerHTML='<div class="em">生成失败</div>';
+    }
+    btn.disabled=false;btn.textContent='生成 →';
+  }
+}
+</script>
+</body>
+</html>
